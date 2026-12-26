@@ -1,0 +1,1658 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fleet Maintenance Tracker — Elf 4HJ1 &amp; Porter 2 D4BH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="wrench" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">Fleet Maintenance Tracker</h1>
+          <p class="text-xs text-slate-500 truncate">Isuzu Elf NPR (4HJ1) &bull; Hyundai Porter 2 (D4BH)</p>
+        </div>
+      </div>
+
+      <button id="btnOpenAddLog" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition shrink-0">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Log Repair / Expense</span>
+        <span class="sm:hidden">Log</span>
+      </button>
+    </div>
+
+    <!-- Single-Line Navigation Tabs -->
+    <div class="max-w-5xl mx-auto px-4">
+      <nav class="flex gap-1 overflow-x-auto no-scrollbar border-t border-slate-100" aria-label="Main Tabs">
+        <button type="button" data-tab="timeline" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          Timeline
+        </button>
+        <button type="button" data-tab="specs" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          Specs &amp; Pre-Trip
+        </button>
+        <button type="button" data-tab="history" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          History &amp; Gastos
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 pb-20 space-y-5">
+    <!-- TAB 1: TIMELINE -->
+    <section id="tab-timeline" class="space-y-5">
+      <!-- Vehicle Selector Pills -->
+      <div class="flex flex-wrap gap-2" id="vehiclePills"></div>
+
+      <!-- Editable Odometer Card (shown for single selected vehicle) -->
+      <div id="odometerCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5"></div>
+
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpiStrip"></div>
+
+      <!-- Filter & Add Task Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="statusFilters"></div>
+        <button id="btnOpenAddTask" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:border-emerald-500 hover:text-emerald-700 text-slate-700 text-sm font-semibold transition shadow-sm">
+          <i data-lucide="list-plus" class="w-4 h-4"></i>
+          Add Custom Task
+        </button>
+      </div>
+
+      <!-- Timeline Task List -->
+      <div id="timelineList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: SPECS & PRE-TRIP -->
+    <section id="tab-specs" class="hidden space-y-5">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-emerald-700 shrink-0 mt-0.5"></i>
+        <div class="text-sm text-emerald-900">
+          <p class="font-semibold">Paalala para sa biyahe (Surallah &harr; Marbel &harr; GenSan):</p>
+          <p class="mt-0.5 text-emerald-800">Tungod kay mabug-at ang karga kag mainit ang panahon, ang <strong>severe/hauling schedule</strong> (mas temprano nga change oil kag filter) amo ang ginasunod diri para malawig ang kabuhi sang makina. Pirme gid i-verify sa <strong>dipstick</strong> ang husto nga lebel sang lana.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="specsCards"></div>
+
+      <!-- Pre-Trip Hauling Checklist -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="check-square" class="w-5 h-5 text-emerald-600"></i>
+              Pre-Trip BLOWBAGETS Checklist (Antes Mag-Biyahe)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">I-tap lang ang kada item kun na-check na ni driver subong nga adlaw.</p>
+          </div>
+          <button id="btnResetChecklist" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            Reset Checklist
+          </button>
+        </div>
+        <div id="preTripList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY & GASTOS -->
+    <section id="tab-history" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="historyKpis"></div>
+
+      <!-- Cost Breakdown Chart -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Gastos sa Maintenance (By Category)</h2>
+            <p class="text-xs text-slate-500">Base sa tanan nga na-log nga serbisyo kag repair.</p>
+          </div>
+          <div class="flex items-center gap-2" id="historyVehicleFilter"></div>
+        </div>
+        <div class="relative h-64">
+          <canvas id="costChart"></canvas>
+        </div>
+        <p id="chartEmptyNote" class="hidden text-center text-sm text-slate-400 py-8">Wala pa sang naka-log nga gastos. I-click ang <strong>Mark Done</strong> sa Timeline ukon <strong>Log Repair / Expense</strong> para makita ang chart.</p>
+      </div>
+
+      <!-- Data Backup Controls -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Backup &amp; Restore Data</h3>
+          <p class="text-xs text-slate-500">Naka-save ini sa imo browser. I-download ang JSON para may backup ka sa phone/tablet.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="download" class="w-4 h-4"></i> Export JSON
+          </button>
+          <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export CSV
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i> Import JSON
+            <input id="inputImportJson" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="btnOpenResetModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Default
+          </button>
+        </div>
+      </div>
+
+      <!-- History List -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Service &amp; Repair Logs</h3>
+          <span id="historyCountLabel" class="text-xs font-medium text-slate-500">0 entries</span>
+        </div>
+        <div id="historyList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Mark Task Done -->
+  <div id="modalMarkDone" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Mark as Done</h3>
+          <p id="mdTaskTitle" class="text-sm text-emerald-700 font-semibold"></p>
+          <p id="mdVehicleName" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" class="modal-close p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" data-close="modalMarkDone">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="formMarkDone" class="space-y-3.5">
+        <input type="hidden" id="mdTaskId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="mdOdometer" class="block text-xs font-semibold text-slate-700 mb-1">Odometer (km)</label>
+            <input id="mdOdometer" type="number" min="0" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label for="mdDate" class="block text-xs font-semibold text-slate-700 mb-1">Petsa (Date)</label>
+            <input id="mdDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="mdCost" class="block text-xs font-semibold text-slate-700 mb-1">Total Gastos (&#8369;)</label>
+          <input id="mdCost" type="number" min="0" step="1" placeholder="e.g. 3500" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label for="mdNotes" class="block text-xs font-semibold text-slate-700 mb-1">Parts / Mechanic / Notes</label>
+          <textarea id="mdNotes" rows="2" placeholder="e.g. Shell Rimula R4, Vic oil filter, nag-replace sa GenSan shop" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="modal-close px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-close="modalMarkDone">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Save &amp; Update Timeline</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Custom Maintenance Task -->
+  <div id="modalAddTask" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Add Custom Task</h3>
+          <p class="text-xs text-slate-500">Idugang sa timeline sang sakyanan mo.</p>
+        </div>
+        <button type="button" class="modal-close p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" data-close="modalAddTask">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="formAddTask" class="space-y-3">
+        <div>
+          <label for="atVehicle" class="block text-xs font-semibold text-slate-700 mb-1">Sakyanan (Vehicle)</label>
+          <select id="atVehicle" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"></select>
+        </div>
+        <div>
+          <label for="atTitle" class="block text-xs font-semibold text-slate-700 mb-1">Task Name</label>
+          <input id="atTitle" type="text" required placeholder="e.g. A/C Cleaning, Leaf Spring Bushing Check" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="atCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="atCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+              <option value="Engine">Engine</option>
+              <option value="Filters">Filters</option>
+              <option value="Drivetrain">Drivetrain</option>
+              <option value="Brakes &amp; Tires">Brakes &amp; Tires</option>
+              <option value="Cooling">Cooling</option>
+              <option value="Chassis">Chassis</option>
+              <option value="Docs / Other">Docs / Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="atPriority" class="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
+            <select id="atPriority" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+              <option value="normal">Normal</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="atIntervalKm" class="block text-xs font-semibold text-slate-700 mb-1">Every (km)</label>
+            <input id="atIntervalKm" type="number" min="0" step="500" placeholder="e.g. 10000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label for="atIntervalMonths" class="block text-xs font-semibold text-slate-700 mb-1">Every (Months)</label>
+            <input id="atIntervalMonths" type="number" min="0" max="120" placeholder="e.g. 6" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="atLastKm" class="block text-xs font-semibold text-slate-700 mb-1">Last Done Odometer (km)</label>
+          <input id="atLastKm" type="number" min="0" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label for="atLastDate" class="block text-xs font-semibold text-slate-700 mb-1">Last Done Date</label>
+          <input id="atLastDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label for="atEstCost" class="block text-xs font-semibold text-slate-700 mb-1">Estimated Cost (&#8369;)</label>
+          <input id="atEstCost" type="number" min="0" placeholder="e.g. 1500" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label for="atNote" class="block text-xs font-semibold text-slate-700 mb-1">Tip / Specs Note</label>
+          <input id="atNote" type="text" placeholder="Optional mechanic note..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="modal-close px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-close="modalAddTask">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Log Standalone Repair / Expense -->
+  <div id="modalAddLog" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Log Repair / Expense</h3>
+          <p class="text-xs text-slate-500">Para sa mga biglaan nga gasto (vulcanize, suga, piyesa, etc.).</p>
+        </div>
+        <button type="button" class="modal-close p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" data-close="modalAddLog">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="formAddLog" class="space-y-3">
+        <div>
+          <label for="alVehicle" class="block text-xs font-semibold text-slate-700 mb-1">Sakyanan (Vehicle)</label>
+          <select id="alVehicle" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"></select>
+        </div>
+        <div>
+          <label for="alTitle" class="block text-xs font-semibold text-slate-700 mb-1">Unsa nga Repair / Serbisyo?</label>
+          <input id="alTitle" type="text" required placeholder="e.g. Tire vulcanize, Alternator repair, Wiper blades" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="alCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="alCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+              <option value="Engine">Engine</option>
+              <option value="Filters">Filters</option>
+              <option value="Drivetrain">Drivetrain</option>
+              <option value="Brakes &amp; Tires">Brakes &amp; Tires</option>
+              <option value="Cooling">Cooling</option>
+              <option value="Chassis">Chassis</option>
+              <option value="Docs / Other">Docs / Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="alCost" class="block text-xs font-semibold text-slate-700 mb-1">Gastos (&#8369;)</label>
+            <input id="alCost" type="number" min="0" required placeholder="e.g. 500" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="alOdometer" class="block text-xs font-semibold text-slate-700 mb-1">Odometer (km)</label>
+            <input id="alOdometer" type="number" min="0" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label for="alDate" class="block text-xs font-semibold text-slate-700 mb-1">Petsa (Date)</label>
+            <input id="alDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="alNotes" class="block text-xs font-semibold text-slate-700 mb-1">Notes / Shop</label>
+          <textarea id="alNotes" rows="2" placeholder="Optional details..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="modal-close px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-close="modalAddLog">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Save Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Reset -->
+  <div id="modalReset" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">I-reset sa Default?</h3>
+          <p class="text-sm text-slate-600 mt-1">Madula ang tanan mo nga naka-save nga odometer, custom tasks, kag service history. Sigurado ka?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="modal-close px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-close="modalReset">Cancel</button>
+        <button id="btnConfirmReset" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Delete Entry -->
+  <div id="modalDeleteConfirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="delConfirmTitle" class="text-base font-bold text-slate-900">Delete item?</h3>
+          <p id="delConfirmMsg" class="text-sm text-slate-600 mt-1">Indi na ini mabalik kun i-delete.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="modal-close px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-close="modalDeleteConfirm">Cancel</button>
+        <button id="btnExecuteDelete" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'jr_fleet_maintenance_v1';
+    const TODAY = new Date().toISOString().split('T')[0];
+
+    function monthsAgoISO(months) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - months);
+      return d.toISOString().split('T')[0];
+    }
+
+    function addMonthsISO(dateStr, months) {
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return TODAY;
+      d.setMonth(d.getMonth() + months);
+      return d.toISOString().split('T')[0];
+    }
+
+    function daysBetween(dateStrA, dateStrB) {
+      const a = new Date(dateStrA + 'T00:00:00').getTime();
+      const b = new Date(dateStrB + 'T00:00:00').getTime();
+      return Math.round((b - a) / 86400000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString('en-PH');
+    }
+
+    function fmtPhp(n) {
+      return '₱' + Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 0 });
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso + 'T00:00:00');
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function getDefaultState() {
+      return {
+        selectedVehicle: 'elf',
+        activeTab: 'timeline',
+        statusFilter: 'all',
+        historyVehicleFilter: 'all',
+        vehicles: [
+          {
+            id: 'elf',
+            name: 'Isuzu Elf NPR (4HJ1)',
+            shortName: 'Elf NPR 4HJ1',
+            engine: '4HJ1 — 4,985 cc Inline-4 Diesel (Direct Injection OHC, Timing Gear)',
+            capacity: '4-Ton Cargo Hauler',
+            tires: '7.50R16 Tubeless (Size 16 rims — Blacklion)',
+            odometer: 124500,
+            color: 'emerald',
+            specs: [
+              { label: 'Engine Oil', value: 'SAE 15W-40 Diesel (Hot Climate)' },
+              { label: 'Oil Capacity', value: '~10.5–15.0 L (check dipstick)' },
+              { label: 'Timing System', value: 'Timing Gear (walang timing belt nga maputol)' },
+              { label: 'Tires & Rims', value: '7.50R16 Tubeless (Size 16 rims)' },
+              { label: 'Power / Torque', value: '151 PS @ 3,100 rpm / 363 Nm' },
+              { label: 'Brake / Clutch Fluid', value: 'DOT 3 / DOT 4 (check reservoir)' }
+            ]
+          },
+          {
+            id: 'porter',
+            name: 'Hyundai Porter 2 (D4BH)',
+            shortName: 'Porter 2 D4BH',
+            engine: 'D4BH — 2,476 cc Inline-4 Turbo Diesel (4D56-based, Timing Belt)',
+            capacity: 'Light Cargo Hauler (Bongo/Porter 2)',
+            tires: '145R13C Rear Tires (High Load Rating)',
+            odometer: 96200,
+            color: 'sky',
+            specs: [
+              { label: 'Engine Oil', value: 'SAE 10W-40 / 15W-40 Diesel' },
+              { label: 'Oil Capacity', value: '~6.5 L with filter (check dipstick)' },
+              { label: 'Timing System', value: 'Timing Belt + Balance Shaft Belt (CRITICAL every 60,000 km!)' },
+              { label: 'Rear Tires', value: '145R13C Commercial Load' },
+              { label: 'Power / Torque', value: '~98–105 HP / 225–240 Nm' },
+              { label: 'Cooling / Belts', value: 'Inspect radiator, fan & V-belts regularly' }
+            ]
+          }
+        ],
+        tasks: [
+          // === ISUZU ELF NPR 4HJ1 ===
+          {
+            id: 'elf-oil',
+            vehicleId: 'elf',
+            title: 'Change Engine Oil & Oil Filter',
+            category: 'Engine',
+            priority: 'critical',
+            intervalKm: 5000,
+            intervalMonths: 6,
+            lastKm: 120000,
+            lastDate: monthsAgoISO(4),
+            estCost: 4800,
+            note: 'SAE 15W-40 diesel oil (~10.5–15 L; verify sa dipstick). 5,000 km mas safe para mabug-at nga hauling.'
+          },
+          {
+            id: 'elf-grease',
+            vehicleId: 'elf',
+            title: 'Chassis Greasing (King Pins & Propshaft)',
+            category: 'Chassis',
+            priority: 'normal',
+            intervalKm: 5000,
+            intervalMonths: 3,
+            lastKm: 120000,
+            lastDate: monthsAgoISO(3),
+            estCost: 500,
+            note: 'I-grease ang king pins, propeller shaft U-joints, kag leaf spring shackles para indi magtig-a kag magkalas.'
+          },
+          {
+            id: 'elf-fuel',
+            vehicleId: 'elf',
+            title: 'Replace Fuel Filter & Drain Water Separator',
+            category: 'Filters',
+            priority: 'normal',
+            intervalKm: 15000,
+            intervalMonths: 12,
+            lastKm: 112000,
+            lastDate: monthsAgoISO(8),
+            estCost: 1200,
+            note: 'Proteksyon para sa injection pump kag injectors kontra sa tubig ukon hugaw nga diesel.'
+          },
+          {
+            id: 'elf-air',
+            vehicleId: 'elf',
+            title: 'Clean / Replace Air Filter Element',
+            category: 'Filters',
+            priority: 'normal',
+            intervalKm: 20000,
+            intervalMonths: 12,
+            lastKm: 108000,
+            lastDate: monthsAgoISO(9),
+            estCost: 1100,
+            note: 'I-blow/limpyohan kada 10,000 km; ilisan kada 20,000–30,000 km labi na kun mayab-ok ang ruta.'
+          },
+          {
+            id: 'elf-tires',
+            vehicleId: 'elf',
+            title: 'Tire Rotation & Lug Nut Torque (7.50R16)',
+            category: 'Brakes & Tires',
+            priority: 'normal',
+            intervalKm: 15000,
+            intervalMonths: 6,
+            lastKm: 115000,
+            lastDate: monthsAgoISO(4),
+            estCost: 800,
+            note: 'I-check ang tire wear sang Blacklion 7.50R16 tubeless tires kag hugot sang stud nuts.'
+          },
+          {
+            id: 'elf-trans',
+            vehicleId: 'elf',
+            title: 'Replace Transmission & Rear Diff Gear Oil',
+            category: 'Drivetrain',
+            priority: 'normal',
+            intervalKm: 40000,
+            intervalMonths: 24,
+            lastKm: 90000,
+            lastDate: monthsAgoISO(16),
+            estCost: 4200,
+            note: 'Ilisan ang kambyo (transmission) kag differential oil; i-check kun may tagas sa oil seal.'
+          },
+          {
+            id: 'elf-coolant',
+            vehicleId: 'elf',
+            title: 'Radiator Coolant Flush & Hose Check',
+            category: 'Cooling',
+            priority: 'normal',
+            intervalKm: 40000,
+            intervalMonths: 24,
+            lastKm: 95000,
+            lastDate: monthsAgoISO(18),
+            estCost: 1800,
+            note: 'I-flush ang daan nga coolant kag i-check ang radiator cap, hoses, kag fan belt tension.'
+          },
+          {
+            id: 'elf-brakefluid',
+            vehicleId: 'elf',
+            title: 'Replace Brake & Clutch Fluid',
+            category: 'Brakes & Tires',
+            priority: 'critical',
+            intervalKm: 40000,
+            intervalMonths: 24,
+            lastKm: 100000,
+            lastDate: monthsAgoISO(15),
+            estCost: 1500,
+            note: 'I-bleed ang brake & clutch lines kag i-check ang brake shoes / pads para safe sa karga.'
+          },
+          {
+            id: 'elf-bearing',
+            vehicleId: 'elf',
+            title: 'Wheel Bearing Repack & Valve Clearance Check',
+            category: 'Chassis',
+            priority: 'normal',
+            intervalKm: 60000,
+            intervalMonths: 36,
+            lastKm: 75000,
+            lastDate: monthsAgoISO(24),
+            estCost: 3800,
+            note: 'I-repack ang grease sa front/rear wheel bearings kag ilisan ang seals; i-adjust valve clearance.'
+          },
+
+          // === HYUNDAI PORTER 2 D4BH ===
+          {
+            id: 'porter-oil',
+            vehicleId: 'porter',
+            title: 'Change Engine Oil & Oil Filter',
+            category: 'Engine',
+            priority: 'critical',
+            intervalKm: 5000,
+            intervalMonths: 6,
+            lastKm: 91000,
+            lastDate: monthsAgoISO(4),
+            estCost: 2600,
+            note: 'SAE 10W-40 / 15W-40 diesel oil (~6.5 L upod filter; check dipstick). Importante sa turbo diesel.'
+          },
+          {
+            id: 'porter-timing',
+            vehicleId: 'porter',
+            title: 'Replace Timing Belt & Balance Shaft Belt Kit',
+            category: 'Engine',
+            priority: 'critical',
+            intervalKm: 60000,
+            intervalMonths: 48,
+            lastKm: 38000,
+            lastDate: monthsAgoISO(36),
+            estCost: 8500,
+            note: 'CRITICAL sa D4BH! Recommended ilisan kada 60,000 km (upod tensioner & oil seals) para indi maputol.'
+          },
+          {
+            id: 'porter-fuel',
+            vehicleId: 'porter',
+            title: 'Replace Fuel Filter & Water Separator Check',
+            category: 'Filters',
+            priority: 'normal',
+            intervalKm: 15000,
+            intervalMonths: 12,
+            lastKm: 85000,
+            lastDate: monthsAgoISO(7),
+            estCost: 950,
+            note: 'I-drain ang tubig kun mag-siga ang warning; ilisan kada 15,000–20,000 km.'
+          },
+          {
+            id: 'porter-air',
+            vehicleId: 'porter',
+            title: 'Clean / Replace Air Filter Element',
+            category: 'Filters',
+            priority: 'normal',
+            intervalKm: 20000,
+            intervalMonths: 12,
+            lastKm: 82000,
+            lastDate: monthsAgoISO(8),
+            estCost: 650,
+            note: 'Limpyo nga hangin importante para indi humina ang hatak sang turbo kag indi mag-usok.'
+          },
+          {
+            id: 'porter-drivebelt',
+            vehicleId: 'porter',
+            title: 'Inspect / Replace Alternator, P/S & A/C V-Belts',
+            category: 'Engine',
+            priority: 'normal',
+            intervalKm: 50000,
+            intervalMonths: 36,
+            lastKm: 55000,
+            lastDate: monthsAgoISO(24),
+            estCost: 1600,
+            note: 'I-check kun may litik (cracks) ukon luag ang mga fan/drive belts; ilisan kun may sinyales sang pagka-guba.'
+          },
+          {
+            id: 'porter-tires',
+            vehicleId: 'porter',
+            title: 'Tire Rotation & Brake Check (145R13C Rear)',
+            category: 'Brakes & Tires',
+            priority: 'normal',
+            intervalKm: 10000,
+            intervalMonths: 6,
+            lastKm: 88000,
+            lastDate: monthsAgoISO(4),
+            estCost: 600,
+            note: 'I-check ang front pads, rear brake shoes, kag pressure sang 145R13C dual rear tires.'
+          },
+          {
+            id: 'porter-trans',
+            vehicleId: 'porter',
+            title: 'Replace Transmission & Rear Diff Oil',
+            category: 'Drivetrain',
+            priority: 'normal',
+            intervalKm: 40000,
+            intervalMonths: 24,
+            lastKm: 60000,
+            lastDate: monthsAgoISO(18),
+            estCost: 2400,
+            note: 'Pabilinon nga swabe ang shifting kag indi mag-init ang differential sa dalayon nga karga.'
+          },
+          {
+            id: 'porter-coolant',
+            vehicleId: 'porter',
+            title: 'Engine Coolant Flush & Thermostat Check',
+            category: 'Cooling',
+            priority: 'normal',
+            intervalKm: 40000,
+            intervalMonths: 24,
+            lastKm: 60000,
+            lastDate: monthsAgoISO(18),
+            estCost: 1200,
+            note: 'D4BH sensitibo sa overheat — gamit sang maayo nga coolant kag i-check ang radiator fins.'
+          },
+          {
+            id: 'porter-brakefluid',
+            vehicleId: 'porter',
+            title: 'Replace Brake & Clutch Fluid',
+            category: 'Brakes & Tires',
+            priority: 'normal',
+            intervalKm: 35000,
+            intervalMonths: 24,
+            lastKm: 65000,
+            lastDate: monthsAgoISO(14),
+            estCost: 1000,
+            note: 'Ilisan ang DOT 3/4 brake & clutch fluid para indi mag-taya ang master/wheel cylinders.'
+          }
+        ],
+        logs: [],
+        preTripChecked: {}
+      };
+    }
+
+    const PRE_TRIP_ITEMS = [
+      { id: 'battery', letter: 'B', title: 'Battery', desc: 'Check terminals (walang kalawang), charge, kag start.' },
+      { id: 'lights', letter: 'L', title: 'Lights', desc: 'Headlights, signal lights, hazard, kag brake lights.' },
+      { id: 'oil', letter: 'O', title: 'Oil (Dipstick)', desc: 'Check engine oil level kag kun may tagas sa idalom.' },
+      { id: 'water', letter: 'W', title: 'Water / Coolant', desc: 'Check radiator reservoir level kag radiator hoses.' },
+      { id: 'brakes', letter: 'B', title: 'Brakes & Clutch', desc: 'Test pedal pressure, handbrake, kag brake fluid level.' },
+      { id: 'air', letter: 'A', title: 'Air / Tire Pressure', desc: 'Check 7.50R16 (Elf) / 145R13C (Porter 2) — walang pako/bokol.' },
+      { id: 'gas', letter: 'G', title: 'Gas / Diesel', desc: 'Siguraduhon sapat ang diesel kag wala water separator alert.' },
+      { id: 'engine', letter: 'E', title: 'Engine & Belts', desc: 'Paminawan kun may kakaiba nga tunog, usok, ukon luag nga belt.' },
+      { id: 'tires', letter: 'T', title: 'Tires & Lug Nuts', desc: 'Check lug nuts kun hugot kag tread depth sang goma.' },
+      { id: 'self', letter: 'S', title: 'Self & Papers', desc: 'Driver condition, OR/CR, license, EWD, jack, kag spare tire.' }
+    ];
+
+    let state = loadState();
+    let costChartInstance = null;
+    let pendingDelete = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.vehicles) || !Array.isArray(parsed.tasks)) {
+          return getDefaultState();
+        }
+        return Object.assign(getDefaultState(), parsed);
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors inside sandboxed contexts
+      }
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
+      el.className = `${bg} text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg transition-all duration-200 pointer-events-auto`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    function getVehicleById(id) {
+      return state.vehicles.find(v => v.id === id) || state.vehicles[0];
+    }
+
+    function computeTaskStatus(task) {
+      const v = getVehicleById(task.vehicleId);
+      const currentKm = Number(v.odometer || 0);
+
+      let kmRemaining = null;
+      let nextDueKm = null;
+      let kmPctUsed = 0;
+
+      if (task.intervalKm && task.intervalKm > 0) {
+        nextDueKm = Number(task.lastKm || 0) + Number(task.intervalKm);
+        kmRemaining = nextDueKm - currentKm;
+        kmPctUsed = Math.max(0, Math.min(100, ((currentKm - Number(task.lastKm || 0)) / Number(task.intervalKm)) * 100));
+      }
+
+      let daysRemaining = null;
+      let nextDueDate = null;
+      let datePctUsed = 0;
+
+      if (task.intervalMonths && task.intervalMonths > 0) {
+        nextDueDate = addMonthsISO(task.lastDate || TODAY, Number(task.intervalMonths));
+        daysRemaining = daysBetween(TODAY, nextDueDate);
+        const totalDays = Math.max(1, daysBetween(task.lastDate || TODAY, nextDueDate));
+        const usedDays = daysBetween(task.lastDate || TODAY, TODAY);
+        datePctUsed = Math.max(0, Math.min(100, (usedDays / totalDays) * 100));
+      }
+
+      const pctUsed = Math.max(kmPctUsed, datePctUsed);
+
+      let status = 'ok';
+      if ((kmRemaining !== null && kmRemaining <= 0) || (daysRemaining !== null && daysRemaining <= 0)) {
+        status = 'overdue';
+      } else if (
+        (kmRemaining !== null && kmRemaining <= Math.max(1000, task.intervalKm * 0.15)) ||
+        (daysRemaining !== null && daysRemaining <= 30)
+      ) {
+        status = 'soon';
+      }
+
+      return { status, kmRemaining, nextDueKm, daysRemaining, nextDueDate, pctUsed };
+    }
+
+    function renderAll() {
+      renderNavTabs();
+      renderTimeline();
+      renderSpecs();
+      renderPreTrip();
+      renderHistory();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderNavTabs() {
+      const tabs = ['timeline', 'specs', 'history'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', state.activeTab !== t);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap ${
+          active
+            ? 'border-emerald-600 text-emerald-700'
+            : 'border-transparent text-slate-500 hover:text-slate-800'
+        }`;
+      });
+    }
+
+    function renderTimeline() {
+      // Vehicle selector pills
+      const pills = document.getElementById('vehiclePills');
+      const items = [
+        ...state.vehicles.map(v => ({ id: v.id, label: v.shortName, sub: v.id === 'elf' ? '4-Ton Diesel' : '2.5TD Turbo' })),
+        { id: 'all', label: 'All Vehicles', sub: '2 Trucks' }
+      ];
+      pills.innerHTML = items.map(item => {
+        const active = state.selectedVehicle === item.id;
+        return `
+          <button type="button" data-veh="${escapeHtml(item.id)}" class="veh-pill px-4 py-2.5 rounded-xl border text-left transition flex items-center gap-2.5 min-h-[48px] ${
+            active
+              ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+              : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400'
+          }">
+            <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+            <span class="leading-tight">
+              <span class="block text-sm font-bold">${escapeHtml(item.label)}</span>
+              <span class="block text-[11px] ${active ? 'text-emerald-100' : 'text-slate-400'}">${escapeHtml(item.sub)}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      pills.querySelectorAll('.veh-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedVehicle = btn.dataset.veh;
+          saveState();
+          renderTimeline();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      // Odometer Card
+      const odoCard = document.getElementById('odometerCard');
+      if (state.selectedVehicle === 'all') {
+        odoCard.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${state.vehicles.map(v => `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500">${escapeHtml(v.name)}</p>
+                  <p class="text-2xl font-extrabold text-slate-900">${fmtNum(v.odometer)} <span class="text-sm font-semibold text-slate-500">km</span></p>
+                </div>
+                <button type="button" data-jump-veh="${escapeHtml(v.id)}" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:border-emerald-500 text-xs font-semibold text-slate-700 transition">
+                  Update km
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        odoCard.querySelectorAll('[data-jump-veh]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedVehicle = btn.dataset.jumpVeh;
+            saveState();
+            renderTimeline();
+            if (window.lucide) window.lucide.createIcons();
+          });
+        });
+      } else {
+        const v = getVehicleById(state.selectedVehicle);
+        odoCard.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full mb-1.5">
+                <i data-lucide="gauge" class="w-3.5 h-3.5"></i> Current Odometer
+              </div>
+              <h2 class="text-lg font-extrabold text-slate-900">${escapeHtml(v.name)}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(v.tires)}</p>
+            </div>
+            <div class="flex flex-col gap-2 w-full sm:w-auto">
+              <div class="flex items-center gap-2">
+                <input id="inputOdoValue" type="number" min="0" value="${Number(v.odometer || 0)}" class="w-full sm:w-44 px-3.5 py-2.5 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" aria-label="Current Odometer km" />
+                <button id="btnSaveOdo" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shrink-0 transition">
+                  Save km
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-add-km="500" class="odo-quick px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 text-xs font-semibold transition">+500 km</button>
+                <button type="button" data-add-km="1000" class="odo-quick px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 text-xs font-semibold transition">+1,000 km</button>
+                <button type="button" data-add-km="5000" class="odo-quick px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 text-xs font-semibold transition">+5,000 km</button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('btnSaveOdo').addEventListener('click', () => {
+          const val = Math.max(0, Math.round(Number(document.getElementById('inputOdoValue').value) || 0));
+          v.odometer = val;
+          saveState();
+          renderTimeline();
+          if (window.lucide) window.lucide.createIcons();
+          showToast(`Updated ${v.shortName} to ${fmtNum(val)} km`);
+        });
+        odoCard.querySelectorAll('.odo-quick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const add = Number(btn.dataset.addKm || 0);
+            v.odometer = Number(v.odometer || 0) + add;
+            saveState();
+            renderTimeline();
+            if (window.lucide) window.lucide.createIcons();
+            showToast(`+${fmtNum(add)} km added (${fmtNum(v.odometer)} km)`);
+          });
+        });
+      }
+
+      // Compute Tasks for selected vehicle
+      const scopedTasks = state.selectedVehicle === 'all'
+        ? state.tasks
+        : state.tasks.filter(t => t.vehicleId === state.selectedVehicle);
+
+      const enriched = scopedTasks.map(t => ({ task: t, meta: computeTaskStatus(t) }));
+      const countOverdue = enriched.filter(x => x.meta.status === 'overdue').length;
+      const countSoon = enriched.filter(x => x.meta.status === 'soon').length;
+      const countOk = enriched.filter(x => x.meta.status === 'ok').length;
+      const estUrgentCost = enriched
+        .filter(x => x.meta.status === 'overdue' || x.meta.status === 'soon')
+        .reduce((acc, x) => acc + Number(x.task.estCost || 0), 0);
+
+      // KPI Strip
+      document.getElementById('kpiStrip').innerHTML = `
+        <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-rose-600 flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Overdue</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${countOverdue}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-amber-600 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Due Soon</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${countSoon}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-600 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> OK / Good</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${countOk}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5"></i> Est. Urgent Cost</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${fmtPhp(estUrgentCost)}</p>
+        </div>
+      `;
+
+      // Status Filters
+      const filters = [
+        { id: 'all', label: `All (${enriched.length})` },
+        { id: 'overdue', label: `Overdue (${countOverdue})` },
+        { id: 'soon', label: `Due Soon (${countSoon})` },
+        { id: 'ok', label: `OK (${countOk})` }
+      ];
+      const sfEl = document.getElementById('statusFilters');
+      sfEl.innerHTML = filters.map(f => {
+        const active = state.statusFilter === f.id;
+        return `
+          <button type="button" data-sf="${f.id}" class="sf-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            active
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+          }">${f.label}</button>
+        `;
+      }).join('');
+      sfEl.querySelectorAll('.sf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.dataset.sf;
+          saveState();
+          renderTimeline();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      // Filter & Sort (Overdue first, then Due Soon, then highest % used)
+      const rank = { overdue: 0, soon: 1, ok: 2 };
+      const visible = enriched
+        .filter(x => state.statusFilter === 'all' || x.meta.status === state.statusFilter)
+        .sort((a, b) => rank[a.meta.status] - rank[b.meta.status] || b.meta.pctUsed - a.meta.pctUsed);
+
+      const listEl = document.getElementById('timelineList');
+      if (visible.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">Wala sang maintenance task sa sini nga filter.</p>
+            <p class="text-xs text-slate-400 mt-1">Pili lang sang iban nga status filter ukon magdugang sang custom task.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = visible.map(({ task, meta }) => {
+        const v = getVehicleById(task.vehicleId);
+        const badgeStyle = meta.status === 'overdue'
+          ? 'bg-rose-100 text-rose-700 border-rose-200'
+          : meta.status === 'soon'
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        const badgeText = meta.status === 'overdue' ? 'OVERDUE' : meta.status === 'soon' ? 'DUE SOON' : 'OK';
+        const barColor = meta.status === 'overdue'
+          ? 'bg-rose-500'
+          : meta.status === 'soon'
+            ? 'bg-amber-500'
+            : 'bg-emerald-500';
+        const borderAccent = meta.status === 'overdue'
+          ? 'border-l-rose-500'
+          : meta.status === 'soon'
+            ? 'border-l-amber-500'
+            : 'border-l-emerald-500';
+
+        const kmText = meta.nextDueKm !== null
+          ? (meta.kmRemaining <= 0
+              ? `Lagpas ${fmtNum(Math.abs(meta.kmRemaining))} km`
+              : `${fmtNum(meta.kmRemaining)} km left`)
+          : null;
+
+        const dateText = meta.nextDueDate
+          ? (meta.daysRemaining <= 0
+              ? `Lagpas ${Math.abs(meta.daysRemaining)} days`
+              : `${meta.daysRemaining} days left`)
+          : null;
+
+        const intervalBits = [];
+        if (task.intervalKm) intervalBits.push(`Every ${fmtNum(task.intervalKm)} km`);
+        if (task.intervalMonths) intervalBits.push(`${task.intervalMonths} mos`);
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 border-l-4 ${borderAccent} shadow-sm p-4 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${badgeStyle}">${badgeText}</span>
+                  ${task.priority === 'critical' ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white">CRITICAL</span>' : ''}
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">${escapeHtml(task.category)}</span>
+                  ${state.selectedVehicle === 'all' ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">${escapeHtml(v.shortName)}</span>` : ''}
+                </div>
+                <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(task.title)}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${intervalBits.join(' / ')} ${task.estCost ? `&bull; Est. ${fmtPhp(task.estCost)}` : ''}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-done-id="${escapeHtml(task.id)}" class="btn-mark-done inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition min-h-[40px]">
+                  <i data-lucide="check" class="w-4 h-4"></i> Mark Done
+                </button>
+                <button type="button" data-del-task="${escapeHtml(task.id)}" class="btn-del-task p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete Task" aria-label="Delete Task">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Progress bar -->
+            <div class="space-y-1.5">
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${Math.round(meta.pctUsed)}%"></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500">
+                  Last: <strong class="text-slate-700">${fmtNum(task.lastKm)} km</strong> (${fmtDate(task.lastDate)})
+                </span>
+                <span class="font-semibold ${meta.status === 'overdue' ? 'text-rose-600' : meta.status === 'soon' ? 'text-amber-700' : 'text-emerald-700'}">
+                  ${[kmText, dateText].filter(Boolean).join(' &bull; ')}
+                  ${meta.nextDueKm !== null ? `<span class="text-slate-400 font-normal"> (Due ${fmtNum(meta.nextDueKm)} km)</span>` : ''}
+                </span>
+              </div>
+            </div>
+
+            ${task.note ? `
+              <p class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 leading-relaxed">
+                ${escapeHtml(task.note)}
+              </p>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-mark-done').forEach(btn => {
+        btn.addEventListener('click', () => openMarkDoneModal(btn.dataset.doneId));
+      });
+      listEl.querySelectorAll('.btn-del-task').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = state.tasks.find(x => x.id === btn.dataset.delTask);
+          if (!t) return;
+          openDeleteConfirm('Delete Task?', `Sigurado ka nga i-delete ang "${t.title}"?`, () => {
+            state.tasks = state.tasks.filter(x => x.id !== t.id);
+            saveState();
+            renderTimeline();
+            if (window.lucide) window.lucide.createIcons();
+            showToast('Task deleted');
+          });
+        });
+      });
+    }
+
+    function renderSpecs() {
+      const container = document.getElementById('specsCards');
+      container.innerHTML = state.vehicles.map(v => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 ${v.id === 'elf' ? 'bg-emerald-700' : 'bg-slate-800'} text-white">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold">${escapeHtml(v.name)}</h2>
+                <p class="text-xs text-white/80 mt-0.5">${escapeHtml(v.capacity)}</p>
+              </div>
+              <i data-lucide="truck" class="w-7 h-7 text-white/80 shrink-0"></i>
+            </div>
+            <p class="text-xs text-white/90 mt-2 bg-white/10 rounded-lg px-2.5 py-1.5">${escapeHtml(v.engine)}</p>
+          </div>
+          <div class="p-4 divide-y divide-slate-100">
+            ${v.specs.map(s => `
+              <div class="py-2.5 flex items-start justify-between gap-3 text-sm">
+                <span class="text-slate-500 font-medium shrink-0">${escapeHtml(s.label)}</span>
+                <span class="text-slate-900 font-semibold text-right">${escapeHtml(s.value)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPreTrip() {
+      const container = document.getElementById('preTripList');
+      container.innerHTML = PRE_TRIP_ITEMS.map(item => {
+        const checked = !!state.preTripChecked[item.id];
+        return `
+          <button type="button" data-check-id="${item.id}" class="pt-btn text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
+            checked
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-emerald-300'
+          }">
+            <div class="w-8 h-8 rounded-lg font-extrabold text-sm flex items-center justify-center shrink-0 ${
+              checked ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700'
+            }">${checked ? '&#10003;' : item.letter}</div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold ${checked ? 'line-through text-emerald-800' : 'text-slate-900'}">${escapeHtml(item.title)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.desc)}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.pt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.checkId;
+          state.preTripChecked[id] = !state.preTripChecked[id];
+          saveState();
+          renderPreTrip();
+        });
+      });
+    }
+
+    function renderHistory() {
+      // Filter pills
+      const vf = document.getElementById('historyVehicleFilter');
+      const vOpts = [
+        { id: 'all', label: 'All' },
+        ...state.vehicles.map(v => ({ id: v.id, label: v.id === 'elf' ? 'Elf' : 'Porter 2' }))
+      ];
+      vf.innerHTML = vOpts.map(o => `
+        <button type="button" data-hf="${o.id}" class="hf-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+          state.historyVehicleFilter === o.id
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'
+        }">${o.label}</button>
+      `).join('');
+      vf.querySelectorAll('.hf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.historyVehicleFilter = btn.dataset.hf;
+          saveState();
+          renderHistory();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      const logsAll = state.logs || [];
+      const elfSpend = logsAll.filter(l => l.vehicleId === 'elf').reduce((a, b) => a + Number(b.cost || 0), 0);
+      const porterSpend = logsAll.filter(l => l.vehicleId === 'porter').reduce((a, b) => a + Number(b.cost || 0), 0);
+      const totalSpend = elfSpend + porterSpend;
+
+      document.getElementById('historyKpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Total Gastos (All Trucks)</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${fmtPhp(totalSpend)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-700">Isuzu Elf NPR (4HJ1)</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${fmtPhp(elfSpend)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-sky-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-sky-700">Hyundai Porter 2 (D4BH)</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${fmtPhp(porterSpend)}</p>
+        </div>
+      `;
+
+      const filtered = logsAll
+        .filter(l => state.historyVehicleFilter === 'all' || l.vehicleId === state.historyVehicleFilter)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+
+      document.getElementById('historyCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+
+      const listEl = document.getElementById('historyList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">Wala pa sang service history.</p>
+            <p class="text-xs text-slate-400 mt-1">I-tap ang <strong>Mark Done</strong> sa Timeline ukon <strong>Log Repair / Expense</strong> sa ibabaw.</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = filtered.map(log => {
+          const v = getVehicleById(log.vehicleId);
+          return `
+            <div class="p-4 flex items-start justify-between gap-3 hover:bg-slate-50 transition">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${log.vehicleId === 'elf' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}">${escapeHtml(v.shortName)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">${escapeHtml(log.category || 'General')}</span>
+                  <span class="text-xs text-slate-400">${fmtDate(log.date)} &bull; ${fmtNum(log.odometer)} km</span>
+                </div>
+                <p class="text-sm font-bold text-slate-900">${escapeHtml(log.title)}</p>
+                ${log.notes ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(log.notes)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-extrabold text-slate-900">${fmtPhp(log.cost)}</span>
+                <button type="button" data-del-log="${escapeHtml(log.id)}" class="btn-del-log p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="Delete Log">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.btn-del-log').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = state.logs.find(x => x.id === btn.dataset.delLog);
+            if (!target) return;
+            openDeleteConfirm('Delete Service Log?', `I-delete ang "${target.title}" (${fmtPhp(target.cost)})?`, () => {
+              state.logs = state.logs.filter(x => x.id !== target.id);
+              saveState();
+              renderHistory();
+              if (window.lucide) window.lucide.createIcons();
+              showToast('Log deleted');
+            });
+          });
+        });
+      }
+
+      renderCostChart(filtered);
+    }
+
+    function renderCostChart(logs) {
+      const canvas = document.getElementById('costChart');
+      const emptyNote = document.getElementById('chartEmptyNote');
+      const totals = {};
+      logs.forEach(l => {
+        const cat = l.category || 'Docs / Other';
+        totals[cat] = (totals[cat] || 0) + Number(l.cost || 0);
+      });
+      const labels = Object.keys(totals);
+      const data = labels.map(k => totals[k]);
+
+      if (costChartInstance) {
+        costChartInstance.destroy();
+        costChartInstance = null;
+      }
+
+      if (labels.length === 0 || data.every(v => v === 0)) {
+        canvas.parentElement.classList.add('hidden');
+        emptyNote.classList.remove('hidden');
+        return;
+      }
+
+      canvas.parentElement.classList.remove('hidden');
+      emptyNote.classList.add('hidden');
+
+      costChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Total Cost (₱)',
+            data,
+            backgroundColor: '#059669',
+            borderRadius: 8,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ' ' + fmtPhp(ctx.raw)
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: v => '₱' + Number(v).toLocaleString('en-PH')
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openMarkDoneModal(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const v = getVehicleById(task.vehicleId);
+      document.getElementById('mdTaskId').value = task.id;
+      document.getElementById('mdTaskTitle').textContent = task.title;
+      document.getElementById('mdVehicleName').textContent = v.name;
+      document.getElementById('mdOdometer').value = Number(v.odometer || 0);
+      document.getElementById('mdDate').value = TODAY;
+      document.getElementById('mdCost').value = task.estCost || '';
+      document.getElementById('mdNotes').value = '';
+      openModal('modalMarkDone');
+    }
+
+    function populateVehicleSelect(selectId, preferredId) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = state.vehicles.map(v => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join('');
+      if (preferredId && preferredId !== 'all') sel.value = preferredId;
+    }
+
+    function openDeleteConfirm(title, msg, onConfirm) {
+      document.getElementById('delConfirmTitle').textContent = title;
+      document.getElementById('delConfirmMsg').textContent = msg;
+      pendingDelete = onConfirm;
+      openModal('modalDeleteConfirm');
+    }
+
+    // Wire Global Listeners
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.modal-close').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.getElementById('btnExecuteDelete').addEventListener('click', () => {
+      if (typeof pendingDelete === 'function') pendingDelete();
+      pendingDelete = null;
+      closeModal('modalDeleteConfirm');
+    });
+
+    document.getElementById('btnOpenAddTask').addEventListener('click', () => {
+      populateVehicleSelect('atVehicle', state.selectedVehicle);
+      const v = getVehicleById(document.getElementById('atVehicle').value);
+      document.getElementById('atTitle').value = '';
+      document.getElementById('atIntervalKm').value = 10000;
+      document.getElementById('atIntervalMonths').value = 6;
+      document.getElementById('atLastKm').value = Number(v.odometer || 0);
+      document.getElementById('atLastDate').value = TODAY;
+      document.getElementById('atEstCost').value = '';
+      document.getElementById('atNote').value = '';
+      openModal('modalAddTask');
+    });
+
+    document.getElementById('atVehicle').addEventListener('change', (e) => {
+      const v = getVehicleById(e.target.value);
+      document.getElementById('atLastKm').value = Number(v.odometer || 0);
+    });
+
+    document.getElementById('btnOpenAddLog').addEventListener('click', () => {
+      populateVehicleSelect('alVehicle', state.selectedVehicle);
+      const v = getVehicleById(document.getElementById('alVehicle').value);
+      document.getElementById('alTitle').value = '';
+      document.getElementById('alCost').value = '';
+      document.getElementById('alOdometer').value = Number(v.odometer || 0);
+      document.getElementById('alDate').value = TODAY;
+      document.getElementById('alNotes').value = '';
+      openModal('modalAddLog');
+    });
+
+    document.getElementById('alVehicle').addEventListener('change', (e) => {
+      const v = getVehicleById(e.target.value);
+      document.getElementById('alOdometer').value = Number(v.odometer || 0);
+    });
+
+    document.getElementById('formMarkDone').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const taskId = document.getElementById('mdTaskId').value;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const odo = Math.max(0, Math.round(Number(document.getElementById('mdOdometer').value) || 0));
+      const date = document.getElementById('mdDate').value || TODAY;
+      const cost = Math.max(0, Number(document.getElementById('mdCost').value) || 0);
+      const notes = document.getElementById('mdNotes').value.trim();
+
+      const v = getVehicleById(task.vehicleId);
+      if (odo > Number(v.odometer || 0)) v.odometer = odo;
+
+      task.lastKm = odo;
+      task.lastDate = date;
+      if (cost > 0) task.estCost = cost;
+
+      state.logs.unshift({
+        id: 'log-' + Date.now(),
+        vehicleId: task.vehicleId,
+        taskId: task.id,
+        title: task.title,
+        category: task.category,
+        odometer: odo,
+        date,
+        cost,
+        notes,
+        createdAt: Date.now()
+      });
+
+      saveState();
+      closeModal('modalMarkDone');
+      renderAll();
+      showToast(`Saved! Next ${task.title} updated.`);
+    });
+
+    document.getElementById('formAddTask').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const vehicleId = document.getElementById('atVehicle').value;
+      const title = document.getElementById('atTitle').value.trim();
+      const category = document.getElementById('atCategory').value;
+      const priority = document.getElementById('atPriority').value;
+      const intervalKm = Math.max(0, Number(document.getElementById('atIntervalKm').value) || 0);
+      const intervalMonths = Math.max(0, Number(document.getElementById('atIntervalMonths').value) || 0);
+      const lastKm = Math.max(0, Number(document.getElementById('atLastKm').value) || 0);
+      const lastDate = document.getElementById('atLastDate').value || TODAY;
+      const estCost = Math.max(0, Number(document.getElementById('atEstCost').value) || 0);
+      const note = document.getElementById('atNote').value.trim();
+
+      if (!title) return;
+      if (intervalKm === 0 && intervalMonths === 0) {
+        showToast('Magbutang sang interval sa km ukon months.', 'warn');
+        return;
+      }
+
+      state.tasks.push({
+        id: 'task-' + Date.now(),
+        vehicleId,
+        title,
+        category,
+        priority,
+        intervalKm,
+        intervalMonths,
+        lastKm,
+        lastDate,
+        estCost,
+        note
+      });
+
+      saveState();
+      closeModal('modalAddTask');
+      renderTimeline();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('Custom task added!');
+    });
+
+    document.getElementById('formAddLog').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const vehicleId = document.getElementById('alVehicle').value;
+      const title = document.getElementById('alTitle').value.trim();
+      const category = document.getElementById('alCategory').value;
+      const cost = Math.max(0, Number(document.getElementById('alCost').value) || 0);
+      const odometer = Math.max(0, Number(document.getElementById('alOdometer').value) || 0);
+      const date = document.getElementById('alDate').value || TODAY;
+      const notes = document.getElementById('alNotes').value.trim();
+
+      if (!title) return;
+      const v = getVehicleById(vehicleId);
+      if (odometer > Number(v.odometer || 0)) v.odometer = odometer;
+
+      state.logs.unshift({
+        id: 'log-' + Date.now(),
+        vehicleId,
+        title,
+        category,
+        odometer,
+        date,
+        cost,
+        notes,
+        createdAt: Date.now()
+      });
+
+      saveState();
+      closeModal('modalAddLog');
+      renderAll();
+      showToast('Expense logged!');
+    });
+
+    document.getElementById('btnResetChecklist').addEventListener('click', () => {
+      state.preTripChecked = {};
+      saveState();
+      renderPreTrip();
+      showToast('Pre-trip checklist reset');
+    });
+
+    document.getElementById('btnOpenResetModal').addEventListener('click', () => openModal('modalReset'));
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      state = getDefaultState();
+      saveState();
+      closeModal('modalReset');
+      renderAll();
+      showToast('Reset to default specs & tasks');
+    });
+
+    // Export / Import
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fleet_maintenance_backup_${TODAY}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const rows = [['Date', 'Vehicle', 'Category', 'Task / Repair', 'Odometer (km)', 'Cost (PHP)', 'Notes']];
+      (state.logs || []).forEach(l => {
+        const v = getVehicleById(l.vehicleId);
+        rows.push([
+          l.date || '',
+          v.name,
+          l.category || '',
+          l.title || '',
+          l.odometer || 0,
+          l.cost || 0,
+          (l.notes || '').replace(/"/g, '""')
+        ]);
+      });
+      const csv = rows.map(r => r.map(c => `"${String(c)}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fleet_service_logs_${TODAY}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || !Array.isArray(parsed.vehicles) || !Array.isArray(parsed.tasks)) {
+            showToast('Invalid backup file', 'error');
+            return;
+          }
+          state = Object.assign(getDefaultState(), parsed);
+          saveState();
+          renderAll();
+          showToast('Backup restored!');
+        } catch (err) {
+          showToast('Failed to read JSON file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
+```
